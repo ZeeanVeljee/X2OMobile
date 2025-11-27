@@ -1,20 +1,50 @@
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, ActivityIndicator } from 'react-native';
+import { GameScreen } from './screens/GameScreen';
+import { HomeScreen } from './screens/HomeScreen';
+import { auth } from './config/firebase';
+import { onAuthStateChanged, User } from 'firebase/auth';
+
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [gameMode, setGameMode] = useState<'ai' | 'pvp' | null>(null);
+
+  useEffect(() => {
+    if (!auth) {
+      setLoading(false);
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setUser(user);
+      setLoading(false);
+    });
+    return unsubscribe;
+  }, []);
+
+  const handleStartGame = (mode: 'ai' | 'pvp') => {
+    setGameMode(mode);
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaProvider>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0f0c29' }}>
+          <ActivityIndicator size="large" color="#00ffff" />
+        </View>
+      </SafeAreaProvider>
+    );
+  }
+
+  const handleQuit = () => {
+    setGameMode(null);
+  };
+
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <SafeAreaProvider>
+      {(user || gameMode) ? <GameScreen onQuit={handleQuit} /> : <HomeScreen onStartGame={handleStartGame} />}
+    </SafeAreaProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
